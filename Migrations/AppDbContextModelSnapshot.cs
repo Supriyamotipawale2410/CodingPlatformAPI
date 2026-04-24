@@ -25,19 +25,12 @@ namespace CodingPlatformAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Difficulty")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("ExpectedOutput")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Title")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
@@ -55,11 +48,9 @@ namespace CodingPlatformAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Result")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("SubmittedOutput")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<int>("UserId")
@@ -70,6 +61,28 @@ namespace CodingPlatformAPI.Migrations
                     b.ToTable("Submissions");
                 });
 
+            modelBuilder.Entity("CodingPlatformAPI.Models.TestCase", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExpectedOutput")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Input")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("ProblemId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProblemId");
+
+                    b.ToTable("TestCases");
+                });
+
             modelBuilder.Entity("CodingPlatformAPI.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -77,20 +90,31 @@ namespace CodingPlatformAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Password")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("CodingPlatformAPI.Models.TestCase", b =>
+                {
+                    b.HasOne("CodingPlatformAPI.Models.Problem", null)
+                        .WithMany("TestCases")
+                        .HasForeignKey("ProblemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CodingPlatformAPI.Models.Problem", b =>
+                {
+                    b.Navigation("TestCases");
                 });
 #pragma warning restore 612, 618
         }
