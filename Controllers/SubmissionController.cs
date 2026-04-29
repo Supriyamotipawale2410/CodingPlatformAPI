@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using CodingPlatformAPI.Data;
 using CodingPlatformAPI.Models;
+using CodingPlatformAPI.Services;
 
 namespace CodingPlatformAPI.Controllers
 {
@@ -9,14 +10,49 @@ namespace CodingPlatformAPI.Controllers
     public class SubmissionController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly CodeExecutionService _executor;
 
-        public SubmissionController(AppDbContext context)
+        public SubmissionController(AppDbContext context, CodeExecutionService executor)
         {
             _context = context;
+            _executor = executor;
         }
 
-        // ✅ Submit solution
-        [HttpPost]
+        // 🔥 RUN API (Sample Test Cases)
+        [HttpPost("run")]
+        public IActionResult Run(Submission submission)
+        {
+            var testCases = _context.TestCases
+                .Where(t => t.ProblemId == submission.ProblemId && t.IsSample)
+                .ToList();
+
+            if (!testCases.Any())
+                return BadRequest("No sample test cases found");
+
+            var results = new List<object>();
+
+            foreach (var test in testCases)
+            {
+                var output = _executor.ExecuteCode(
+                    submission.Code,
+                    submission.Language,
+                    test.Input
+                );
+
+                results.Add(new
+                {
+                    Input = test.Input,
+                    Expected = test.ExpectedOutput,
+                    Output = output,
+                    Passed = output.Trim() == test.ExpectedOutput?.Trim()
+                });
+            }
+
+            return Ok(results);
+        }
+
+        // 🔥 SUBMIT API (All Test Cases)
+        [HttpPost("submit")]
         public IActionResult Submit(Submission submission)
         {
             var problem = _context.Problems.Find(submission.ProblemId);
@@ -24,26 +60,30 @@ namespace CodingPlatformAPI.Controllers
             if (problem == null)
                 return NotFound("Problem not found");
 
-            // 🔥 Core Logic (evaluation)
             var testCases = _context.TestCases
-                        .Where(t => t.ProblemId == submission.ProblemId)
-                        .ToList();
+                .Where(t => t.ProblemId == submission.ProblemId)
+                .ToList();
 
-if (!testCases.Any())
-    return BadRequest("No test cases found");
+            if (!testCases.Any())
+                return BadRequest("No test cases found");
 
-int passed = 0;
+            int passed = 0;
 
-foreach (var test in testCases)
-{
-    if (submission.SubmittedOutput?.Trim().ToLower() ==
-        test.ExpectedOutput?.Trim().ToLower())
-    {
-        passed++;
-    }
-}
+            foreach (var test in testCases)
+            {
+                var output = _executor.ExecuteCode(
+                    submission.Code,
+                    submission.Language,
+                    test.Input
+                );
 
-submission.Result = $"{passed}/{testCases.Count} Test Cases Passed";
+                if (output.Trim() == test.ExpectedOutput?.Trim())
+                    passed++;
+            }
+
+            submission.Result = passed == testCases.Count
+                ? "Accepted"
+                : $"{passed}/{testCases.Count} Failed";
 
             _context.Submissions.Add(submission);
             _context.SaveChanges();
@@ -55,8 +95,7 @@ submission.Result = $"{passed}/{testCases.Count} Test Cases Passed";
         [HttpGet]
         public IActionResult GetAll()
         {
-            var submissions = _context.Submissions.ToList();
-            return Ok(submissions);
+            return Ok(_context.Submissions.ToList());
         }
 
         // ✅ Get submissions by user
@@ -64,8 +103,8 @@ submission.Result = $"{passed}/{testCases.Count} Test Cases Passed";
         public IActionResult GetByUser(int userId)
         {
             var data = _context.Submissions
-                               .Where(s => s.UserId == userId)
-                               .ToList();
+                .Where(s => s.UserId == userId)
+                .ToList();
 
             return Ok(data);
         }

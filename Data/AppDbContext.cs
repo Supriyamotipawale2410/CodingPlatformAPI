@@ -9,5 +9,5 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users { get; set; }
     public DbSet<Problem> Problems { get; set; }
+    public DbSet<TestCase> TestCases { get; set; }
     public DbSet<Submission> Submissions { get; set; }
-    public DbSet<TestCase> TestCases { get; set; }}

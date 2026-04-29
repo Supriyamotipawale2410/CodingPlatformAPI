@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using CodingPlatformAPI.Data;
+using CodingPlatformAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Swagger (keep this)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<CodeExecutionService>();
 
 var app = builder.Build();
 
